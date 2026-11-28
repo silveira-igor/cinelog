@@ -800,11 +800,6 @@ export default function VisitModal({
                   );
                 })}
               </div>
-              {!initialData && (ticketOrigin === 'Voucher' || ticketOrigin === 'Club') && (
-                <span className="lb-ticket-deduct-notice">
-                  Subtrai 1 {ticketOrigin === 'Voucher' ? 'voucher' : 'ingresso Club'} do seu saldo ao cadastrar
-                </span>
-              )}
             </div>
 
             <div className="lb-field-group">

@@ -22,6 +22,7 @@ import {
   Bookmark,
   Ticket,
   Tag,
+  SlidersHorizontal,
 } from 'lucide-react';
 import {
   fetchCinemaVisits,
@@ -131,6 +132,7 @@ export default function App() {
   const [visitToDelete, setVisitToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [isTicketModalOpen, setIsTicketModalOpen] = useState(false);
   const [pendingProtectedAction, setPendingProtectedAction] = useState(null);
 
   const loadVisits = useCallback(async (overrideUser) => {
@@ -766,105 +768,6 @@ export default function App() {
               </div>
             </section>
 
-            {/* SEÇÃO INGRESSOS PARA RESGATE (VOUCHERS & CLUB) */}
-            {!isReadOnlyVisitor && (
-              <section className="lb-ticket-balance-section" aria-label="Ingressos para Resgate">
-                <div className="lb-ticket-balance-header">
-                  <div className="lb-ticket-balance-title">
-                    <Ticket size={16} className="lb-ticket-header-icon" />
-                    <span>INGRESSOS PARA RESGATE</span>
-                  </div>
-                  <span className="lb-ticket-balance-tagline">
-                    Abatidos automaticamente ao cadastrar ida
-                  </span>
-                </div>
-
-                <div className="lb-ticket-balance-grid">
-                  {/* Card Vouchers */}
-                  <div className="lb-ticket-card voucher">
-                    <div className="lb-ticket-card-top">
-                      <div className="lb-ticket-type-badge voucher">
-                        <Tag size={12} />
-                        <span>Voucher</span>
-                      </div>
-                      <span className="lb-ticket-desc">Resgate de Vouchers</span>
-                    </div>
-
-                    <div className="lb-ticket-count-row">
-                      <button
-                        type="button"
-                        className="lb-ticket-step-btn minus"
-                        onClick={() => handleAdjustTicket('vouchers', -1)}
-                        disabled={ticketBalance.vouchers <= 0}
-                        title="Diminuir 1 voucher"
-                        aria-label="Diminuir 1 voucher"
-                      >
-                        <Minus size={15} />
-                      </button>
-
-                      <div className="lb-ticket-number-display">
-                        <span className="lb-ticket-number voucher">{ticketBalance.vouchers}</span>
-                        <span className="lb-ticket-unit">
-                          {ticketBalance.vouchers === 1 ? 'disponível' : 'disponíveis'}
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        className="lb-ticket-step-btn plus"
-                        onClick={() => handleAdjustTicket('vouchers', 1)}
-                        title="Adicionar 1 voucher"
-                        aria-label="Adicionar 1 voucher"
-                      >
-                        <Plus size={15} />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Card Club */}
-                  <div className="lb-ticket-card club">
-                    <div className="lb-ticket-card-top">
-                      <div className="lb-ticket-type-badge club">
-                        <Sparkles size={12} />
-                        <span>Club</span>
-                      </div>
-                      <span className="lb-ticket-desc">Ingressos Cinemark Club</span>
-                    </div>
-
-                    <div className="lb-ticket-count-row">
-                      <button
-                        type="button"
-                        className="lb-ticket-step-btn minus"
-                        onClick={() => handleAdjustTicket('club', -1)}
-                        disabled={ticketBalance.club <= 0}
-                        title="Diminuir 1 ingresso club"
-                        aria-label="Diminuir 1 ingresso club"
-                      >
-                        <Minus size={15} />
-                      </button>
-
-                      <div className="lb-ticket-number-display">
-                        <span className="lb-ticket-number club">{ticketBalance.club}</span>
-                        <span className="lb-ticket-unit">
-                          {ticketBalance.club === 1 ? 'disponível' : 'disponíveis'}
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        className="lb-ticket-step-btn plus"
-                        onClick={() => handleAdjustTicket('club', 1)}
-                        title="Adicionar 1 ingresso club"
-                        aria-label="Adicionar 1 ingresso club"
-                      >
-                        <Plus size={15} />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </section>
-            )}
-
             {/* BOTÕES PRINCIPAIS NA HOME */}
             <section className="lb-home-actions lb-home-actions-3">
               <button
@@ -896,6 +799,43 @@ export default function App() {
                 </span>
               </button>
             </section>
+
+            {/* BARRA COMPACTA DE INGRESSOS PARA RESGATE (SEM TEXTOS EXPLICATIVOS, SÓ NÚMERO E TIPO) */}
+            {!isReadOnlyVisitor && (
+              <div
+                className="lb-ticket-compact-bar"
+                onClick={() => setIsTicketModalOpen(true)}
+                title="Clique para gerenciar saldo de ingressos"
+              >
+                <div className="lb-ticket-compact-badges">
+                  <div className="lb-ticket-compact-chip voucher">
+                    <Tag size={12} />
+                    <span className="lb-ticket-chip-val">{ticketBalance.vouchers}</span>
+                    <span className="lb-ticket-chip-name">Voucher</span>
+                  </div>
+
+                  <div className="lb-ticket-compact-chip club">
+                    <Sparkles size={12} />
+                    <span className="lb-ticket-chip-val">{ticketBalance.club}</span>
+                    <span className="lb-ticket-chip-name">Club</span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="lb-ticket-compact-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsTicketModalOpen(true);
+                  }}
+                  title="Ajustar saldo de ingressos"
+                  aria-label="Ajustar saldo de ingressos"
+                >
+                  <SlidersHorizontal size={13} />
+                  <span>Ajustar</span>
+                </button>
+              </div>
+            )}
 
             {/* ÚLTIMOS 4 FILMES NO CINEMA */}
             <section className="lb-recent-section">
@@ -1140,6 +1080,109 @@ export default function App() {
                   {isDeleting ? 'Excluindo...' : 'Sim, Excluir Ida'}
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mini Popup para Ajustar Saldo de Ingressos */}
+      {isTicketModalOpen && (
+        <div
+          className="lb-modal-backdrop"
+          onClick={() => setIsTicketModalOpen(false)}
+        >
+          <div
+            className="lb-modal-card lb-modal-compact lb-ticket-manage-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="lb-modal-header">
+              <div className="lb-modal-title">
+                <Ticket size={17} style={{ color: 'var(--lb-green)' }} />
+                <h3>Ingressos para Resgate</h3>
+              </div>
+              <button
+                type="button"
+                className="lb-modal-close"
+                onClick={() => setIsTicketModalOpen(false)}
+                aria-label="Fechar"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="lb-ticket-manage-body">
+              {/* Item Voucher */}
+              <div className="lb-ticket-manage-row voucher">
+                <div className="lb-ticket-manage-info">
+                  <div className="lb-ticket-type-badge voucher">
+                    <Tag size={12} />
+                    <span>Voucher</span>
+                  </div>
+                </div>
+
+                <div className="lb-ticket-stepper">
+                  <button
+                    type="button"
+                    className="lb-ticket-step-btn minus"
+                    onClick={() => handleAdjustTicket('vouchers', -1)}
+                    disabled={ticketBalance.vouchers <= 0}
+                    title="Diminuir 1 voucher"
+                  >
+                    <Minus size={15} />
+                  </button>
+                  <span className="lb-ticket-stepper-val voucher">{ticketBalance.vouchers}</span>
+                  <button
+                    type="button"
+                    className="lb-ticket-step-btn plus"
+                    onClick={() => handleAdjustTicket('vouchers', 1)}
+                    title="Adicionar 1 voucher"
+                  >
+                    <Plus size={15} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Item Club */}
+              <div className="lb-ticket-manage-row club">
+                <div className="lb-ticket-manage-info">
+                  <div className="lb-ticket-type-badge club">
+                    <Sparkles size={12} />
+                    <span>Club</span>
+                  </div>
+                </div>
+
+                <div className="lb-ticket-stepper">
+                  <button
+                    type="button"
+                    className="lb-ticket-step-btn minus"
+                    onClick={() => handleAdjustTicket('club', -1)}
+                    disabled={ticketBalance.club <= 0}
+                    title="Diminuir 1 ingresso club"
+                  >
+                    <Minus size={15} />
+                  </button>
+                  <span className="lb-ticket-stepper-val club">{ticketBalance.club}</span>
+                  <button
+                    type="button"
+                    className="lb-ticket-step-btn plus"
+                    onClick={() => handleAdjustTicket('club', 1)}
+                    title="Adicionar 1 ingresso club"
+                  >
+                    <Plus size={15} />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="lb-modal-actions" style={{ marginTop: '1.25rem' }}>
+              <button
+                type="button"
+                className="lb-btn-primary"
+                style={{ width: '100%', justifyContent: 'center' }}
+                onClick={() => setIsTicketModalOpen(false)}
+              >
+                Concluir
+              </button>
             </div>
           </div>
         </div>
