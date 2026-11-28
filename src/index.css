@@ -4081,3 +4081,217 @@ select {
     justify-content: space-between;
   }
 }
+
+/* ==========================================================================
+   Controle de Ingressos para Resgate (Vouchers e Cinemark Club)
+   ========================================================================== */
+.lb-ticket-balance-section {
+  background: linear-gradient(180deg, #1e252c 0%, #171d22 100%);
+  border: 1px solid var(--lb-border);
+  border-radius: 10px;
+  padding: 1rem 1.15rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.lb-ticket-balance-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.lb-ticket-balance-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--lb-text);
+  text-transform: uppercase;
+}
+
+.lb-ticket-header-icon {
+  color: var(--lb-green);
+}
+
+.lb-ticket-balance-tagline {
+  font-size: 0.72rem;
+  color: var(--lb-text-muted);
+}
+
+.lb-ticket-balance-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.85rem;
+}
+
+.lb-ticket-card {
+  background: rgba(20, 24, 28, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.lb-ticket-card:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(20, 24, 28, 0.95);
+}
+
+.lb-ticket-card.voucher {
+  border-left: 3px solid #fbbf24;
+}
+
+.lb-ticket-card.club {
+  border-left: 3px solid var(--lb-blue);
+}
+
+.lb-ticket-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.lb-ticket-type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+
+.lb-ticket-type-badge.voucher {
+  background: rgba(251, 191, 36, 0.14);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.28);
+}
+
+.lb-ticket-type-badge.club {
+  background: rgba(64, 188, 244, 0.14);
+  color: var(--lb-blue);
+  border: 1px solid rgba(64, 188, 244, 0.28);
+}
+
+.lb-ticket-desc {
+  font-size: 0.72rem;
+  color: var(--lb-text-muted);
+}
+
+.lb-ticket-count-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.lb-ticket-number-display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 60px;
+}
+
+.lb-ticket-number {
+  font-family: var(--font-serif);
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--lb-text);
+}
+
+.lb-ticket-number.voucher {
+  color: #fef08a;
+}
+
+.lb-ticket-number.club {
+  color: #bae6fd;
+}
+
+.lb-ticket-unit {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--lb-text-muted);
+  margin-top: 0.15rem;
+  text-transform: lowercase;
+}
+
+.lb-ticket-step-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #242c34;
+  color: var(--lb-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.lb-ticket-step-btn:hover:not(:disabled) {
+  background: #313c47;
+  border-color: rgba(255, 255, 255, 0.25);
+  transform: translateY(-1px);
+}
+
+.lb-ticket-step-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.95);
+}
+
+.lb-ticket-step-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  border-color: transparent;
+}
+
+.lb-ticket-step-btn.plus:hover:not(:disabled) {
+  background: rgba(0, 224, 84, 0.18);
+  color: var(--lb-green);
+  border-color: var(--lb-green);
+}
+
+.lb-ticket-step-btn.minus:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.18);
+  color: #f87171;
+  border-color: #f87171;
+}
+
+/* Badge count no segmented button do VisitModal */
+.lb-seg-btn-count {
+  font-size: 0.72rem;
+  font-weight: 800;
+  opacity: 0.85;
+  margin-left: 0.25rem;
+}
+
+.lb-ticket-deduct-notice {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--lb-green);
+  margin-top: 0.45rem;
+  line-height: 1.35;
+}
+
+@media (max-width: 540px) {
+  .lb-ticket-balance-grid {
+    grid-template-columns: 1fr;
+  }
+}

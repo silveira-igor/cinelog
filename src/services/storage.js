@@ -385,6 +385,13 @@ function extractProfilesAndMovieRows(allRows) {
         watchlist: Array.isArray(meta.watchlist) ? meta.watchlist : [],
         oscarChecklist: meta.oscarChecklist && typeof meta.oscarChecklist === 'object' ? meta.oscarChecklist : {},
         oscarCustomNominees: meta.oscarCustomNominees && typeof meta.oscarCustomNominees === 'object' ? meta.oscarCustomNominees : {},
+        ticketBalance:
+          meta.ticketBalance && typeof meta.ticketBalance === 'object'
+            ? {
+                vouchers: Math.max(0, Number(meta.ticketBalance.vouchers ?? 4)),
+                club: Math.max(0, Number(meta.ticketBalance.club ?? 4)),
+              }
+            : { vouchers: 4, club: 4 },
         createdAt: row.created_at,
         rawMeta: meta,
         isPrimary: profilesMap.size === 0,
@@ -559,6 +566,9 @@ export async function fetchCinemaVisits(requestedUsername = '') {
     watchlist: activeProfileObj ? activeProfileObj.watchlist : [],
     oscarChecklist: activeProfileObj ? activeProfileObj.oscarChecklist || {} : {},
     oscarCustomNominees: activeProfileObj ? activeProfileObj.oscarCustomNominees || {} : {},
+    ticketBalance: activeProfileObj
+      ? activeProfileObj.ticketBalance
+      : { vouchers: 4, club: 4 },
     primaryProfileUsername,
     isDemoMode: false,
     cloudActive,
@@ -590,7 +600,7 @@ async function fetchAllProfilesInternal() {
 
 export async function updateProfilePreferences(
   username,
-  { annualGoal, watchlist, oscarChecklist, oscarCustomNominees }
+  { annualGoal, watchlist, oscarChecklist, oscarCustomNominees, ticketBalance }
 ) {
   const cleanUser = normalizeUsername(username);
   if (!cleanUser) return null;
@@ -611,6 +621,13 @@ export async function updateProfilePreferences(
       oscarCustomNominees !== undefined
         ? oscarCustomNominees
         : found.rawMeta?.oscarCustomNominees || {},
+    ticketBalance:
+      ticketBalance !== undefined
+        ? {
+            vouchers: Math.max(0, Number(ticketBalance.vouchers ?? 4)),
+            club: Math.max(0, Number(ticketBalance.club ?? 4)),
+          }
+        : found.rawMeta?.ticketBalance || { vouchers: 4, club: 4 },
   };
 
   const newNotes = JSON.stringify(updatedMeta);
@@ -673,6 +690,7 @@ export async function createUserProfile({ username, displayName, pin }) {
       pin: cleanPin,
       annualGoal: 24,
       watchlist: [],
+      ticketBalance: { vouchers: 4, club: 4 },
       createdAt: new Date().toISOString(),
     }),
   };

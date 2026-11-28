@@ -20,6 +20,8 @@ import {
   Eye,
   Target,
   Bookmark,
+  Ticket,
+  Tag,
 } from 'lucide-react';
 import {
   fetchCinemaVisits,
@@ -80,6 +82,21 @@ export default function App() {
   );
   const [annualGoal, setAnnualGoal] = useState(24);
   const [watchlist, setWatchlist] = useState([]);
+  const [ticketBalance, setTicketBalance] = useState(() => {
+    try {
+      const u = getUrlSharedUsername() || getActiveProfileUsername();
+      const key = u ? `cinelog_tickets_${u}` : 'cinelog_tickets_default';
+      const saved = localStorage.getItem(key);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          vouchers: Math.max(0, Number(parsed.vouchers ?? 4)),
+          club: Math.max(0, Number(parsed.club ?? 4)),
+        };
+      }
+    } catch {}
+    return { vouchers: 4, club: 4 };
+  });
   const [oscarChecklist, setOscarChecklist] = useState(() => {
     try {
       const saved = localStorage.getItem('cinelog_oscar_checklist');
@@ -140,6 +157,18 @@ export default function App() {
         setOscarCustomNominees(res.oscarCustomNominees);
         try {
           localStorage.setItem('cinelog_oscar_custom_nominees', JSON.stringify(res.oscarCustomNominees));
+        } catch {}
+      }
+
+      if (res.ticketBalance && typeof res.ticketBalance === 'object') {
+        const bal = {
+          vouchers: Math.max(0, Number(res.ticketBalance.vouchers ?? 4)),
+          club: Math.max(0, Number(res.ticketBalance.club ?? 4)),
+        };
+        setTicketBalance(bal);
+        try {
+          const key = target ? `cinelog_tickets_${target}` : 'cinelog_tickets_default';
+          localStorage.setItem(key, JSON.stringify(bal));
         } catch {}
       }
 
@@ -326,12 +355,52 @@ export default function App() {
     }
   };
 
+  // Atualização e controle manual/automático de Ingressos para Resgate (Voucher / Club)
+  const handleUpdateTicketBalance = async (newBalance) => {
+    const sanitized = {
+      vouchers: Math.max(0, Number(newBalance.vouchers ?? 4)),
+      club: Math.max(0, Number(newBalance.club ?? 4)),
+    };
+    setTicketBalance(sanitized);
+
+    const targetUser = activeUsername || getActiveProfileUsername();
+    try {
+      const storageKey = targetUser ? `cinelog_tickets_${targetUser}` : 'cinelog_tickets_default';
+      localStorage.setItem(storageKey, JSON.stringify(sanitized));
+    } catch {}
+
+    if (targetUser && deviceUnlocked) {
+      await updateProfilePreferences(targetUser, { ticketBalance: sanitized });
+    }
+  };
+
+  const handleAdjustTicket = async (type, delta) => {
+    const current = Number(ticketBalance[type] ?? 4);
+    const nextVal = Math.max(0, current + delta);
+    const nextBalance = {
+      ...ticketBalance,
+      [type]: nextVal,
+    };
+    await handleUpdateTicketBalance(nextBalance);
+  };
+
   const handleSaveVisit = async (payload) => {
     const owner = activeUsername || getActiveProfileUsername();
     if (editingVisit) {
       await updateCinemaVisit(editingVisit.id, payload, owner);
     } else {
       await createCinemaVisit(payload, owner);
+
+      // Redução automática da quantidade atual APENAS após o cadastro da ida se a origem for Voucher ou Club
+      if (payload.ticket_origin === 'Voucher' || payload.ticket_origin === 'Club') {
+        const field = payload.ticket_origin === 'Voucher' ? 'vouchers' : 'club';
+        const currentCount = Number(ticketBalance[field] ?? 4);
+        const nextBalance = {
+          ...ticketBalance,
+          [field]: Math.max(0, currentCount - 1),
+        };
+        await handleUpdateTicketBalance(nextBalance);
+      }
     }
     await loadVisits(owner);
   };
@@ -697,6 +766,105 @@ export default function App() {
               </div>
             </section>
 
+            {/* SEÇÃO INGRESSOS PARA RESGATE (VOUCHERS & CLUB) */}
+            {!isReadOnlyVisitor && (
+              <section className="lb-ticket-balance-section" aria-label="Ingressos para Resgate">
+                <div className="lb-ticket-balance-header">
+                  <div className="lb-ticket-balance-title">
+                    <Ticket size={16} className="lb-ticket-header-icon" />
+                    <span>INGRESSOS PARA RESGATE</span>
+                  </div>
+                  <span className="lb-ticket-balance-tagline">
+                    Abatidos automaticamente ao cadastrar ida
+                  </span>
+                </div>
+
+                <div className="lb-ticket-balance-grid">
+                  {/* Card Vouchers */}
+                  <div className="lb-ticket-card voucher">
+                    <div className="lb-ticket-card-top">
+                      <div className="lb-ticket-type-badge voucher">
+                        <Tag size={12} />
+                        <span>Voucher</span>
+                      </div>
+                      <span className="lb-ticket-desc">Resgate de Vouchers</span>
+                    </div>
+
+                    <div className="lb-ticket-count-row">
+                      <button
+                        type="button"
+                        className="lb-ticket-step-btn minus"
+                        onClick={() => handleAdjustTicket('vouchers', -1)}
+                        disabled={ticketBalance.vouchers <= 0}
+                        title="Diminuir 1 voucher"
+                        aria-label="Diminuir 1 voucher"
+                      >
+                        <Minus size={15} />
+                      </button>
+
+                      <div className="lb-ticket-number-display">
+                        <span className="lb-ticket-number voucher">{ticketBalance.vouchers}</span>
+                        <span className="lb-ticket-unit">
+                          {ticketBalance.vouchers === 1 ? 'disponível' : 'disponíveis'}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="lb-ticket-step-btn plus"
+                        onClick={() => handleAdjustTicket('vouchers', 1)}
+                        title="Adicionar 1 voucher"
+                        aria-label="Adicionar 1 voucher"
+                      >
+                        <Plus size={15} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Card Club */}
+                  <div className="lb-ticket-card club">
+                    <div className="lb-ticket-card-top">
+                      <div className="lb-ticket-type-badge club">
+                        <Sparkles size={12} />
+                        <span>Club</span>
+                      </div>
+                      <span className="lb-ticket-desc">Ingressos Cinemark Club</span>
+                    </div>
+
+                    <div className="lb-ticket-count-row">
+                      <button
+                        type="button"
+                        className="lb-ticket-step-btn minus"
+                        onClick={() => handleAdjustTicket('club', -1)}
+                        disabled={ticketBalance.club <= 0}
+                        title="Diminuir 1 ingresso club"
+                        aria-label="Diminuir 1 ingresso club"
+                      >
+                        <Minus size={15} />
+                      </button>
+
+                      <div className="lb-ticket-number-display">
+                        <span className="lb-ticket-number club">{ticketBalance.club}</span>
+                        <span className="lb-ticket-unit">
+                          {ticketBalance.club === 1 ? 'disponível' : 'disponíveis'}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="lb-ticket-step-btn plus"
+                        onClick={() => handleAdjustTicket('club', 1)}
+                        title="Adicionar 1 ingresso club"
+                        aria-label="Adicionar 1 ingresso club"
+                      >
+                        <Plus size={15} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
+
             {/* BOTÕES PRINCIPAIS NA HOME */}
             <section className="lb-home-actions lb-home-actions-3">
               <button
@@ -919,6 +1087,7 @@ export default function App() {
         prefillMovie={prefillMovie}
         existingVisits={visits}
         suggestions={suggestions}
+        ticketBalance={ticketBalance}
       />
 
       {/* Modal de Confirmação de Exclusão */}

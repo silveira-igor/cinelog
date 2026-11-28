@@ -47,6 +47,7 @@ export default function VisitModal({
   prefillMovie = null,
   existingVisits = [],
   suggestions = { locations: [], companies: [] },
+  ticketBalance = null,
 }) {
   const todayStr = new Date().toISOString().slice(0, 10);
 
@@ -780,17 +781,30 @@ export default function VisitModal({
                 <Ticket size={14} /> Origem do Ingresso
               </label>
               <div className="lb-segmented">
-                {ORIGINS.map((orig) => (
-                  <button
-                    key={orig}
-                    type="button"
-                    className={`lb-seg-btn ${ticketOrigin === orig ? 'active' : ''}`}
-                    onClick={() => handleOriginChange(orig)}
-                  >
-                    {orig}
-                  </button>
-                ))}
+                {ORIGINS.map((orig) => {
+                  let badgeCount = null;
+                  if (orig === 'Voucher' && ticketBalance) badgeCount = ticketBalance.vouchers;
+                  if (orig === 'Club' && ticketBalance) badgeCount = ticketBalance.club;
+                  return (
+                    <button
+                      key={orig}
+                      type="button"
+                      className={`lb-seg-btn ${ticketOrigin === orig ? 'active' : ''}`}
+                      onClick={() => handleOriginChange(orig)}
+                    >
+                      <span>{orig}</span>
+                      {badgeCount !== null && (
+                        <span className="lb-seg-btn-count">({badgeCount})</span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
+              {!initialData && (ticketOrigin === 'Voucher' || ticketOrigin === 'Club') && (
+                <span className="lb-ticket-deduct-notice">
+                  Subtrai 1 {ticketOrigin === 'Voucher' ? 'voucher' : 'ingresso Club'} do seu saldo ao cadastrar
+                </span>
+              )}
             </div>
 
             <div className="lb-field-group">
