@@ -1105,12 +1105,9 @@ export default function App() {
               <div className="lb-ticket-manage-body">
                 {/* Item Voucher */}
                 <div className="lb-ticket-manage-row voucher">
-                  <div className="lb-ticket-manage-info">
-                    <span className="lb-ticket-type-badge voucher">
-                      <Tag size={12} /> Voucher (Itaú)
-                    </span>
-                    <span className="lb-ticket-manage-subtitle">Resgates disponíveis</span>
-                  </div>
+                  <span className="lb-ticket-type-badge voucher">
+                    <Tag size={13} /> Voucher (Itaú)
+                  </span>
 
                   <div className="lb-ticket-stepper">
                     <button
@@ -1136,12 +1133,9 @@ export default function App() {
 
                 {/* Item Club */}
                 <div className="lb-ticket-manage-row club">
-                  <div className="lb-ticket-manage-info">
-                    <span className="lb-ticket-type-badge club">
-                      <Sparkles size={12} /> Club (Cinemark)
-                    </span>
-                    <span className="lb-ticket-manage-subtitle">Ingressos disponíveis</span>
-                  </div>
+                  <span className="lb-ticket-type-badge club">
+                    <Sparkles size={13} /> Club (Cinemark)
+                  </span>
 
                   <div className="lb-ticket-stepper">
                     <button
