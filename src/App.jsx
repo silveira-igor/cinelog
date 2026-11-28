@@ -555,6 +555,30 @@ export default function App() {
               </span>
             )}
 
+            {/* Saldo de Ingressos para Resgate (Itaú Orange / Cinemark Red) */}
+            {!isReadOnlyVisitor && (
+              <button
+                type="button"
+                className="lb-header-tickets-group"
+                onClick={() => setIsTicketModalOpen(true)}
+                title={`Ingressos: ${ticketBalance.vouchers} Voucher(s) Itaú, ${ticketBalance.club} Cinemark Club — Clique para ajustar`}
+                aria-label="Ajustar saldo de ingressos para resgate"
+              >
+                <span
+                  className="lb-header-ticket-badge voucher"
+                  title={`Vouchers Itaú: ${ticketBalance.vouchers}`}
+                >
+                  {ticketBalance.vouchers}
+                </span>
+                <span
+                  className="lb-header-ticket-badge club"
+                  title={`Cinemark Club: ${ticketBalance.club}`}
+                >
+                  {ticketBalance.club}
+                </span>
+              </button>
+            )}
+
             {/* Botão de Compartilhar Link Direto da Estante (?u=seu_usuario) */}
             {activeUsername && !isDemoMode && (
               <button
@@ -799,43 +823,6 @@ export default function App() {
                 </span>
               </button>
             </section>
-
-            {/* BARRA COMPACTA DE INGRESSOS PARA RESGATE (SEM TEXTOS EXPLICATIVOS, SÓ NÚMERO E TIPO) */}
-            {!isReadOnlyVisitor && (
-              <div
-                className="lb-ticket-compact-bar"
-                onClick={() => setIsTicketModalOpen(true)}
-                title="Clique para gerenciar saldo de ingressos"
-              >
-                <div className="lb-ticket-compact-badges">
-                  <div className="lb-ticket-compact-chip voucher">
-                    <Tag size={12} />
-                    <span className="lb-ticket-chip-val">{ticketBalance.vouchers}</span>
-                    <span className="lb-ticket-chip-name">Voucher</span>
-                  </div>
-
-                  <div className="lb-ticket-compact-chip club">
-                    <Sparkles size={12} />
-                    <span className="lb-ticket-chip-val">{ticketBalance.club}</span>
-                    <span className="lb-ticket-chip-name">Club</span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  className="lb-ticket-compact-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setIsTicketModalOpen(true);
-                  }}
-                  title="Ajustar saldo de ingressos"
-                  aria-label="Ajustar saldo de ingressos"
-                >
-                  <SlidersHorizontal size={13} />
-                  <span>Ajustar</span>
-                </button>
-              </div>
-            )}
 
             {/* ÚLTIMOS 4 FILMES NO CINEMA */}
             <section className="lb-recent-section">

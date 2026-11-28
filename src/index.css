@@ -4083,92 +4083,55 @@ select {
 }
 
 /* ==========================================================================
-   Controle de Ingressos para Resgate (Barra Compacta + Mini Popup)
+   Controle de Ingressos para Resgate (Barra Superior + Mini Popup)
    ========================================================================== */
-.lb-ticket-compact-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  background: linear-gradient(180deg, #1b2127 0%, #161b20 100%);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 8px;
-  padding: 0.55rem 0.85rem;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
-}
-
-.lb-ticket-compact-bar:hover {
-  border-color: rgba(255, 255, 255, 0.2);
-  background: #1f262e;
-}
-
-.lb-ticket-compact-bar:active {
-  transform: scale(0.995);
-}
-
-.lb-ticket-compact-badges {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.lb-ticket-compact-chip {
+.lb-header-tickets-group {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  font-size: 0.82rem;
-  font-weight: 700;
-  padding: 0.3rem 0.65rem;
-  border-radius: 6px;
+  gap: 0.3rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 3px 5px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
   user-select: none;
 }
 
-.lb-ticket-compact-chip.voucher {
-  background: rgba(251, 191, 36, 0.12);
-  color: #fbbf24;
-  border: 1px solid rgba(251, 191, 36, 0.25);
+.lb-header-tickets-group:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.25);
+  transform: translateY(-1px);
 }
 
-.lb-ticket-compact-chip.club {
-  background: rgba(64, 188, 244, 0.12);
-  color: var(--lb-blue);
-  border: 1px solid rgba(64, 188, 244, 0.25);
+.lb-header-tickets-group:active {
+  transform: translateY(0) scale(0.96);
 }
 
-.lb-ticket-chip-val {
+.lb-header-ticket-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
   font-weight: 900;
   font-family: var(--font-serif);
-  font-size: 1.05rem;
   line-height: 1;
 }
 
-.lb-ticket-chip-name {
-  font-size: 0.74rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+.lb-header-ticket-badge.voucher {
+  background: #ec7000; /* Laranja Itaú */
+  color: #ffffff;
+  box-shadow: 0 1px 6px rgba(236, 112, 0, 0.45);
 }
 
-.lb-ticket-compact-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--lb-text-secondary);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 6px;
-  padding: 0.32rem 0.65rem;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.lb-ticket-compact-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--lb-text);
-  border-color: rgba(255, 255, 255, 0.25);
+.lb-header-ticket-badge.club {
+  background: #e50914; /* Vermelho Cinemark */
+  color: #ffffff;
+  box-shadow: 0 1px 6px rgba(229, 9, 20, 0.45);
 }
 
 /* Mini Popup de Ajuste */
@@ -4195,11 +4158,11 @@ select {
 }
 
 .lb-ticket-manage-row.voucher {
-  border-left: 3px solid #fbbf24;
+  border-left: 3px solid #ec7000;
 }
 
 .lb-ticket-manage-row.club {
-  border-left: 3px solid var(--lb-blue);
+  border-left: 3px solid #e50914;
 }
 
 .lb-ticket-type-badge {
@@ -4215,15 +4178,15 @@ select {
 }
 
 .lb-ticket-type-badge.voucher {
-  background: rgba(251, 191, 36, 0.14);
-  color: #fbbf24;
-  border: 1px solid rgba(251, 191, 36, 0.28);
+  background: rgba(236, 112, 0, 0.16);
+  color: #ec7000;
+  border: 1px solid rgba(236, 112, 0, 0.35);
 }
 
 .lb-ticket-type-badge.club {
-  background: rgba(64, 188, 244, 0.14);
-  color: var(--lb-blue);
-  border: 1px solid rgba(64, 188, 244, 0.28);
+  background: rgba(229, 9, 20, 0.16);
+  color: #e50914;
+  border: 1px solid rgba(229, 9, 20, 0.35);
 }
 
 .lb-ticket-stepper {
@@ -4242,11 +4205,11 @@ select {
 }
 
 .lb-ticket-stepper-val.voucher {
-  color: #fef08a;
+  color: #ff9129;
 }
 
 .lb-ticket-stepper-val.club {
-  color: #bae6fd;
+  color: #ff4d58;
 }
 
 .lb-ticket-step-btn {
