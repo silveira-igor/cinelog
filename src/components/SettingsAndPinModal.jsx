@@ -113,7 +113,13 @@ export function ProfileAuthModal({
               {mode === 'login' ? 'Entrar na Minha Conta' : 'Criar Nova Conta'}
             </h2>
           </div>
-          <button type="button" className="lb-icon-btn" onClick={onClose}>
+          <button
+            type="button"
+            className="lb-modal-top-close"
+            onClick={onClose}
+            aria-label="Fechar"
+            title="Fechar"
+          >
             <X size={20} />
           </button>
         </div>

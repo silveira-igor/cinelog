@@ -464,7 +464,13 @@ export default function VisitModal({
             <span className="lb-eyebrow">DIÁRIO DE CINEMA</span>
             <h2>{initialData ? 'Editar Ida ao Cinema' : 'Registrar Nova Ida'}</h2>
           </div>
-          <button type="button" className="lb-icon-btn" onClick={onClose}>
+          <button
+            type="button"
+            className="lb-modal-top-close"
+            onClick={onClose}
+            aria-label="Fechar"
+            title="Fechar"
+          >
             <X size={20} />
           </button>
         </div>
