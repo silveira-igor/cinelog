@@ -98,6 +98,28 @@ export default function App() {
     } catch {}
     return { vouchers: 4, club: 4 };
   });
+  const [subscriptionConfig, setSubscriptionConfig] = useState(() => {
+    try {
+      const u = getUrlSharedUsername() || getActiveProfileUsername();
+      const key = u ? `cinelog_sub_${u}` : 'cinelog_sub_default';
+      const saved = localStorage.getItem(key);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          spentInYear: Math.max(0, Number(parsed.spentInYear || 0)),
+          billingDay: Math.min(31, Math.max(1, Number(parsed.billingDay || 10))),
+          monthlyPrice: Math.max(0, Number(parsed.monthlyPrice || 0)),
+          referenceYear: Number(parsed.referenceYear || new Date().getFullYear()),
+        };
+      }
+    } catch {}
+    return {
+      spentInYear: 0,
+      billingDay: 10,
+      monthlyPrice: 0,
+      referenceYear: new Date().getFullYear(),
+    };
+  });
   const [oscarChecklist, setOscarChecklist] = useState(() => {
     try {
       const saved = localStorage.getItem('cinelog_oscar_checklist');
@@ -171,6 +193,20 @@ export default function App() {
         try {
           const key = target ? `cinelog_tickets_${target}` : 'cinelog_tickets_default';
           localStorage.setItem(key, JSON.stringify(bal));
+        } catch {}
+      }
+
+      if (res.subscriptionConfig && typeof res.subscriptionConfig === 'object') {
+        const sub = {
+          spentInYear: Math.max(0, Number(res.subscriptionConfig.spentInYear || 0)),
+          billingDay: Math.min(31, Math.max(1, Number(res.subscriptionConfig.billingDay || 10))),
+          monthlyPrice: Math.max(0, Number(res.subscriptionConfig.monthlyPrice || 0)),
+          referenceYear: Number(res.subscriptionConfig.referenceYear || new Date().getFullYear()),
+        };
+        setSubscriptionConfig(sub);
+        try {
+          const key = target ? `cinelog_sub_${target}` : 'cinelog_sub_default';
+          localStorage.setItem(key, JSON.stringify(sub));
         } catch {}
       }
 
@@ -423,6 +459,27 @@ export default function App() {
     setAnnualGoal(newGoal);
     if (activeUsername && deviceUnlocked) {
       await updateProfilePreferences(activeUsername, { annualGoal: newGoal });
+    }
+  };
+
+  // Atualizar Controle de Gastos com Assinaturas de Cinema
+  const handleUpdateSubscriptionConfig = async (newSub) => {
+    const sanitized = {
+      spentInYear: Math.max(0, Number(newSub.spentInYear || 0)),
+      billingDay: Math.min(31, Math.max(1, Number(newSub.billingDay || 10))),
+      monthlyPrice: Math.max(0, Number(newSub.monthlyPrice || 0)),
+      referenceYear: Number(newSub.referenceYear || new Date().getFullYear()),
+    };
+    setSubscriptionConfig(sanitized);
+
+    const targetUser = activeUsername || getActiveProfileUsername();
+    try {
+      const storageKey = targetUser ? `cinelog_sub_${targetUser}` : 'cinelog_sub_default';
+      localStorage.setItem(storageKey, JSON.stringify(sanitized));
+    } catch {}
+
+    if (targetUser && deviceUnlocked) {
+      await updateProfilePreferences(targetUser, { subscriptionConfig: sanitized });
     }
   };
 
@@ -987,6 +1044,8 @@ export default function App() {
             onDeleteVisit={handleDeleteVisit}
             annualGoal={annualGoal}
             onUpdateAnnualGoal={handleUpdateAnnualGoal}
+            subscriptionConfig={subscriptionConfig}
+            onUpdateSubscriptionConfig={handleUpdateSubscriptionConfig}
             watchlist={watchlist}
             onToggleWatchlistItem={handleToggleWatchlistItem}
             oscarChecklist={oscarChecklist}

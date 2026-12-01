@@ -392,6 +392,20 @@ function extractProfilesAndMovieRows(allRows) {
                 club: Math.max(0, Number(meta.ticketBalance.club ?? 4)),
               }
             : { vouchers: 4, club: 4 },
+        subscriptionConfig:
+          meta.subscriptionConfig && typeof meta.subscriptionConfig === 'object'
+            ? {
+                spentInYear: Math.max(0, Number(meta.subscriptionConfig.spentInYear || 0)),
+                billingDay: Math.min(31, Math.max(1, Number(meta.subscriptionConfig.billingDay || 10))),
+                monthlyPrice: Math.max(0, Number(meta.subscriptionConfig.monthlyPrice || 0)),
+                referenceYear: Number(meta.subscriptionConfig.referenceYear || new Date().getFullYear()),
+              }
+            : {
+                spentInYear: 0,
+                billingDay: 10,
+                monthlyPrice: 0,
+                referenceYear: new Date().getFullYear(),
+              },
         createdAt: row.created_at,
         rawMeta: meta,
         isPrimary: profilesMap.size === 0,
@@ -569,6 +583,14 @@ export async function fetchCinemaVisits(requestedUsername = '') {
     ticketBalance: activeProfileObj
       ? activeProfileObj.ticketBalance
       : { vouchers: 4, club: 4 },
+    subscriptionConfig: activeProfileObj
+      ? activeProfileObj.subscriptionConfig
+      : {
+          spentInYear: 0,
+          billingDay: 10,
+          monthlyPrice: 0,
+          referenceYear: new Date().getFullYear(),
+        },
     primaryProfileUsername,
     isDemoMode: false,
     cloudActive,
@@ -600,7 +622,14 @@ async function fetchAllProfilesInternal() {
 
 export async function updateProfilePreferences(
   username,
-  { annualGoal, watchlist, oscarChecklist, oscarCustomNominees, ticketBalance }
+  {
+    annualGoal,
+    watchlist,
+    oscarChecklist,
+    oscarCustomNominees,
+    ticketBalance,
+    subscriptionConfig,
+  }
 ) {
   const cleanUser = normalizeUsername(username);
   if (!cleanUser) return null;
@@ -628,6 +657,25 @@ export async function updateProfilePreferences(
             club: Math.max(0, Number(ticketBalance.club ?? 4)),
           }
         : found.rawMeta?.ticketBalance || { vouchers: 4, club: 4 },
+    subscriptionConfig:
+      subscriptionConfig !== undefined
+        ? {
+            spentInYear: Math.max(0, Number(subscriptionConfig.spentInYear || 0)),
+            billingDay: Math.min(
+              31,
+              Math.max(1, Number(subscriptionConfig.billingDay || 10))
+            ),
+            monthlyPrice: Math.max(0, Number(subscriptionConfig.monthlyPrice || 0)),
+            referenceYear: Number(
+              subscriptionConfig.referenceYear || new Date().getFullYear()
+            ),
+          }
+        : found.rawMeta?.subscriptionConfig || {
+            spentInYear: 0,
+            billingDay: 10,
+            monthlyPrice: 0,
+            referenceYear: new Date().getFullYear(),
+          },
   };
 
   const newNotes = JSON.stringify(updatedMeta);

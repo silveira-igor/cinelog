@@ -28,6 +28,7 @@ import {
   Layers,
   Trophy,
   CheckCircle2,
+  CreditCard,
 } from 'lucide-react';
 import { StarDisplay } from './StarRating';
 import {
@@ -119,6 +120,13 @@ export default function DataView({
   onDeleteVisit,
   annualGoal = 24,
   onUpdateAnnualGoal,
+  subscriptionConfig = {
+    spentInYear: 0,
+    billingDay: 10,
+    monthlyPrice: 0,
+    referenceYear: new Date().getFullYear(),
+  },
+  onUpdateSubscriptionConfig,
   watchlist = [],
   onToggleWatchlistItem,
   oscarChecklist = {},
@@ -148,6 +156,18 @@ export default function DataView({
   const [editingGoal, setEditingGoal] = useState(false);
   const [goalInput, setGoalInput] = useState(String(annualGoal || 24));
 
+  // Edição inline do Controle de Assinatura de Cinema
+  const [editingSubscription, setEditingSubscription] = useState(false);
+  const [subSpentInput, setSubSpentInput] = useState(
+    String(subscriptionConfig?.spentInYear ?? 0)
+  );
+  const [subDayInput, setSubDayInput] = useState(
+    String(subscriptionConfig?.billingDay ?? 10)
+  );
+  const [subPriceInput, setSubPriceInput] = useState(
+    String(subscriptionConfig?.monthlyPrice ?? 0)
+  );
+
   // Aba "Em Breve / Quero Ver no Cinema"
   const [upcomingSubTab, setUpcomingSubTab] = useState('watchlist'); // 'watchlist' | 'upcoming' | 'now_playing'
   const [upcomingSortMode, setUpcomingSortMode] = useState('date'); // 'date' (Mais Próximos) | 'popularity' (Mais Aguardados)
@@ -171,6 +191,12 @@ export default function DataView({
   useEffect(() => {
     setGoalInput(String(annualGoal || 24));
   }, [annualGoal]);
+
+  useEffect(() => {
+    setSubSpentInput(String(subscriptionConfig?.spentInYear ?? 0));
+    setSubDayInput(String(subscriptionConfig?.billingDay ?? 10));
+    setSubPriceInput(String(subscriptionConfig?.monthlyPrice ?? 0));
+  }, [subscriptionConfig]);
 
   // Enriquecimento automático completo dos filmes antigos (busca todos de uma só vez em paralelo, sem fatiar de 10 em 10)
   useEffect(() => {
@@ -561,15 +587,45 @@ export default function DataView({
     }
 
     const now = new Date();
+    const currentYearStr = String(now.getFullYear());
     let monthsDenominator = Math.max(1, distinctMonths.size);
-    if (monthFilter === 'ALL' && yearFilter === String(now.getFullYear())) {
+    if (monthFilter === 'ALL' && yearFilter === currentYearStr) {
       monthsDenominator = now.getMonth() + 1;
     } else if (monthFilter !== 'ALL') {
       monthsDenominator = 1;
     }
 
-    const avgSpentPerVisit = total > 0 ? totalSpent / total : 0;
-    const avgSpentPerMonth = total > 0 ? totalSpent / monthsDenominator : 0;
+    // Integra os gastos com Assinatura de Cinema na soma total (quando aplicável ao filtro selecionado)
+    const rawSubSpentInYear = Math.max(0, Number(subscriptionConfig?.spentInYear || 0));
+    const subMonthlyPrice = Math.max(0, Number(subscriptionConfig?.monthlyPrice || 0));
+    const subRefYearStr = String(subscriptionConfig?.referenceYear || now.getFullYear());
+
+    let subscriptionSpentForPeriod = 0;
+    const isSubFilterExcluded =
+      (originFilter !== 'ALL' && originFilter !== 'Club') || Boolean(searchTerm.trim());
+
+    if (!isSubFilterExcluded) {
+      if (yearFilter === 'ALL' || yearFilter === subRefYearStr) {
+        if (monthFilter === 'ALL') {
+          subscriptionSpentForPeriod = rawSubSpentInYear;
+        } else {
+          // Se filtrou um mês específico, usa o valor mensal da assinatura caso já haja gasto no ano ou preço mensal definido
+          subscriptionSpentForPeriod =
+            subMonthlyPrice > 0
+              ? subMonthlyPrice
+              : rawSubSpentInYear > 0
+              ? rawSubSpentInYear / 12
+              : 0;
+        }
+      }
+    }
+
+    const visitsOnlySpent = totalSpent;
+    const grandTotalSpent = visitsOnlySpent + subscriptionSpentForPeriod;
+
+    const avgSpentPerVisit = total > 0 ? grandTotalSpent / total : 0;
+    const avgSpentPerMonth =
+      total > 0 || grandTotalSpent > 0 ? grandTotalSpent / monthsDenominator : 0;
     const avgVisitsPerMonth = total > 0 ? total / monthsDenominator : 0;
     const avgRating = ratedCount > 0 ? ratingSum / ratedCount : 0;
 
@@ -613,7 +669,6 @@ export default function DataView({
       .slice(0, 5);
 
     // Progresso da Meta Anual (no ano atual)
-    const currentYearStr = String(now.getFullYear());
     const currentYearVisitsCount = visits.filter((v) =>
       String(v.visit_date || '').startsWith(currentYearStr)
     ).length;
@@ -625,7 +680,9 @@ export default function DataView({
 
     return {
       total,
-      totalSpent,
+      totalSpent: grandTotalSpent,
+      visitsOnlySpent,
+      subscriptionSpentForPeriod,
       totalMinutes,
       avgSpentPerVisit,
       avgSpentPerMonth,
@@ -656,7 +713,16 @@ export default function DataView({
       goalTarget,
       goalPct,
     };
-  }, [filteredVisits, visits, yearFilter, monthFilter, annualGoal]);
+  }, [
+    filteredVisits,
+    visits,
+    yearFilter,
+    monthFilter,
+    originFilter,
+    searchTerm,
+    annualGoal,
+    subscriptionConfig,
+  ]);
 
   const handleSaveGoal = (e) => {
     e.preventDefault();
@@ -664,6 +730,87 @@ export default function DataView({
     if (onUpdateAnnualGoal) onUpdateAnnualGoal(num);
     setEditingGoal(false);
   };
+
+  const handleSaveSubscription = (e) => {
+    e.preventDefault();
+    const spentVal = Math.max(
+      0,
+      parseFloat(String(subSpentInput).replace(',', '.')) || 0
+    );
+    const dayVal = Math.min(
+      31,
+      Math.max(1, parseInt(subDayInput, 10) || 10)
+    );
+    const priceVal = Math.max(
+      0,
+      parseFloat(String(subPriceInput).replace(',', '.')) || 0
+    );
+    if (onUpdateSubscriptionConfig) {
+      onUpdateSubscriptionConfig({
+        spentInYear: spentVal,
+        billingDay: dayVal,
+        monthlyPrice: priceVal,
+        referenceYear: new Date().getFullYear(),
+      });
+    }
+    setEditingSubscription(false);
+  };
+
+  // Cálculo informativo da próxima data de cobrança da assinatura
+  const nextBillingInfo = useMemo(() => {
+    const bDay = Math.min(
+      31,
+      Math.max(1, Number(subscriptionConfig?.billingDay || 10))
+    );
+    const now = new Date();
+    const todayMidnight = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate()
+    );
+
+    let targetYear = now.getFullYear();
+    let targetMonth = now.getMonth();
+
+    // Descobre quantos dias tem o mês atual para não estourar (ex: dia 31 em Fev -> dia 28/29)
+    const maxDayCurrentMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
+    const effectiveCurrentDay = Math.min(bDay, maxDayCurrentMonth);
+    let nextDate = new Date(targetYear, targetMonth, effectiveCurrentDay);
+
+    if (nextDate < todayMidnight) {
+      targetMonth += 1;
+      if (targetMonth > 11) {
+        targetMonth = 0;
+        targetYear += 1;
+      }
+      const maxDayNextMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
+      const effectiveNextDay = Math.min(bDay, maxDayNextMonth);
+      nextDate = new Date(targetYear, targetMonth, effectiveNextDay);
+    }
+
+    const diffDays = Math.round(
+      (nextDate.getTime() - todayMidnight.getTime()) / (1000 * 60 * 60 * 24)
+    );
+    const dd = String(nextDate.getDate()).padStart(2, '0');
+    const mm = String(nextDate.getMonth() + 1).padStart(2, '0');
+
+    let statusLabel = '';
+    if (diffDays === 0) {
+      statusLabel = 'Bate hoje!';
+    } else if (diffDays === 1) {
+      statusLabel = 'Bate amanhã';
+    } else {
+      statusLabel = `Faltam ${diffDays} dias (${dd}/${mm})`;
+    }
+
+    return {
+      billingDay: bDay,
+      diffDays,
+      nextDateFormatted: `${dd}/${mm}`,
+      statusLabel,
+      isTodayOrSoon: diffDays <= 3,
+    };
+  }, [subscriptionConfig?.billingDay]);
 
   // Tier List Automática baseada nas notas das idas filtradas
   const tierListGroups = useMemo(() => {
@@ -1685,6 +1832,129 @@ export default function DataView({
             </div>
           </div>
 
+          {/* Card Controle de Gastos com Assinaturas de Cinema */}
+          <div className="lb-subscription-card">
+            <div className="lb-subscription-header">
+              <div>
+                <span className="lb-eyebrow lb-eyebrow-red">
+                  <CreditCard size={12} style={{ verticalAlign: 'middle' }} /> CONTROLE DE ASSINATURAS DE CINEMA ({new Date().getFullYear()})
+                </span>
+                <h3>Assinatura &amp; Mensalidades</h3>
+              </div>
+
+              {!isReadOnlyVisitor && !editingSubscription && (
+                <button
+                  type="button"
+                  className="lb-btn-small-outline"
+                  onClick={() => setEditingSubscription(true)}
+                >
+                  <Edit3 size={13} /> Editar Assinatura
+                </button>
+              )}
+            </div>
+
+            {editingSubscription && !isReadOnlyVisitor ? (
+              <form onSubmit={handleSaveSubscription} className="lb-subscription-edit-form">
+                <div className="lb-subscription-inputs-grid">
+                  <div className="lb-field-group">
+                    <label className="lb-label">Quanto já gastou no ano (R$)</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      className="lb-input"
+                      placeholder="Ex: 382.80"
+                      value={subSpentInput}
+                      onChange={(e) => setSubSpentInput(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="lb-field-group">
+                    <label className="lb-label">Dia que bate a assinatura (1 a 31)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="31"
+                      className="lb-input"
+                      placeholder="Ex: 15"
+                      value={subDayInput}
+                      onChange={(e) => setSubDayInput(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="lb-field-group">
+                    <label className="lb-label">Valor mensal da assinatura (R$)</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      className="lb-input"
+                      placeholder="Ex: 38.90"
+                      value={subPriceInput}
+                      onChange={(e) => setSubPriceInput(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="lb-subscription-form-actions">
+                  <button
+                    type="button"
+                    className="lb-btn-secondary lb-btn-sm"
+                    onClick={() => {
+                      setSubSpentInput(String(subscriptionConfig?.spentInYear ?? 0));
+                      setSubDayInput(String(subscriptionConfig?.billingDay ?? 10));
+                      setSubPriceInput(String(subscriptionConfig?.monthlyPrice ?? 0));
+                      setEditingSubscription(false);
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                  <button type="submit" className="lb-btn-primary lb-btn-sm">
+                    <Check size={14} /> Salvar Valores
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="lb-subscription-metrics-grid">
+                <div className="lb-sub-metric-item">
+                  <span className="lb-sub-metric-label">Gasto com Assinatura no Ano</span>
+                  <strong className="lb-sub-metric-val highlight">
+                    {formatCurrencyBRL(subscriptionConfig?.spentInYear || 0)}
+                  </strong>
+                  <span className="lb-sub-metric-sub">
+                    Integrado ao Gasto Total Acumulado
+                  </span>
+                </div>
+
+                <div className="lb-sub-metric-item">
+                  <span className="lb-sub-metric-label">Dia da Cobrança</span>
+                  <strong className="lb-sub-metric-val">
+                    Todo dia {String(nextBillingInfo.billingDay).padStart(2, '0')}
+                  </strong>
+                  <span
+                    className={`lb-sub-billing-pill ${
+                      nextBillingInfo.isTodayOrSoon ? 'soon' : ''
+                    }`}
+                  >
+                    {nextBillingInfo.statusLabel}
+                  </span>
+                </div>
+
+                <div className="lb-sub-metric-item">
+                  <span className="lb-sub-metric-label">Valor da Mensalidade</span>
+                  <strong className="lb-sub-metric-val">
+                    {Number(subscriptionConfig?.monthlyPrice || 0) > 0
+                      ? `${formatCurrencyBRL(subscriptionConfig.monthlyPrice)} / mês`
+                      : 'Não definido'}
+                  </strong>
+                  <span className="lb-sub-metric-sub">
+                    Lembrete informativo de renovação
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Card Principal: Médias de Gastos, Tempo de Tela Grande e Frequência */}
           <div className="lb-stats-hero-card">
             <div className="lb-stats-hero-header">
@@ -1726,7 +1996,11 @@ export default function DataView({
                 <strong className="lb-kpi-value">
                   {formatCurrencyBRL(stats.totalSpent)}
                 </strong>
-                <span className="lb-kpi-sub">Soma de todos os custos</span>
+                <span className="lb-kpi-sub">
+                  {stats.subscriptionSpentForPeriod > 0
+                    ? `Idas: ${formatCurrencyBRL(stats.visitsOnlySpent)} + Assinatura: ${formatCurrencyBRL(stats.subscriptionSpentForPeriod)}`
+                    : 'Soma de todos os custos'}
+                </span>
               </div>
 
               <div className="lb-kpi-box purple">
